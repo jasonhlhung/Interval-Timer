@@ -125,7 +125,7 @@ function summary(){
   $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' exercises':' exercise')+' · total time '+fmt(total(build()));
   $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
 }
-$('sound').onclick=()=>{cfg.sound=!cfg.sound;save()};
+$('sound').onclick=()=>{cfg.sound=!cfg.sound;save();if(cfg.sound){freshAudio();beep(880)}};
 const COL={prep:'#ffe600',work:'#3dff6e',switch:'#ff9f1a',rest:'#38c8ff',done:'#ff5fa2'};
 let list=[],ends=[],startAt=0,pausedAt=null,idx=-1,lastSec=null,timer=null,audio=null,lock=null;
 function beep(freq,len=.15,delay=0){
@@ -133,6 +133,9 @@ function beep(freq,len=.15,delay=0){
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
   o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len);
+}
+function freshAudio(){
+  try{audio?.close().catch(()=>{});audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch(e){audio=null}
 }
 async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 const elapsed=()=>((pausedAt??Date.now())-startAt)/1000;
@@ -171,16 +174,17 @@ function finish(){
 $('start').onclick=()=>{
   document.activeElement?.blur();
   list=build();let t=0;ends=list.map(p=>t+=p.secs);
-  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  freshAudio();
   $('setup').hidden=true;$('run').hidden=false;
   $('pause').hidden=$('skip').hidden=$('back').hidden=$('next').hidden=$('ibar').hidden=false;$('stop').textContent='Stop';$('pause').textContent='Pause';
   startAt=Date.now();pausedAt=null;idx=-1;awake();tick();timer=setInterval(tick,100);
 };
 $('pause').onclick=()=>{
   if(pausedAt===null){pausedAt=Date.now();$('pause').textContent='Resume'}
-  else{startAt+=Date.now()-pausedAt;pausedAt=null;$('pause').textContent='Pause';audio?.resume();awake()}
+  else{startAt+=Date.now()-pausedAt;pausedAt=null;$('pause').textContent='Pause';if(audio?.state!=='running')freshAudio();awake()}
 };
 function jump(i){
+  if(audio?.state!=='running')freshAudio();
   const to=i<=0?0:ends[i-1];
   startAt=(pausedAt??Date.now())-to*1000;idx=-1;tick();
 }
