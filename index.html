@@ -29,7 +29,14 @@ h2{font-size:1.05rem}
 .step button{width:46px;height:46px;font-size:1.6rem}
 .step input{width:74px;text-align:center;font-size:1.5rem;font-weight:800;background:none;border:0}
 .wide{width:100%;padding:12px;margin-top:6px}
-.wide:disabled{opacity:.4}
+.toggle{width:24px;height:24px;flex:none}
+.ios .toggle{-webkit-appearance:none;appearance:none;margin:0;border:0;position:relative;flex:none;width:64px;height:30px;border-radius:15px;background:#59595e}
+.ios .toggle::before{content:'';position:absolute;top:2px;left:2px;width:38px;height:26px;border-radius:13px;background:#fff;transition:left .2s}
+.ios .toggle::after{content:'';position:absolute;top:10px;right:9px;width:10px;height:10px;border:1.5px solid #fff;border-radius:50%}
+.ios .toggle:checked{background:#34c759}
+.ios .toggle:checked::before{left:24px}
+.ios .toggle:checked::after{right:auto;left:12px;top:8px;width:1.5px;height:14px;border:0;border-radius:0;background:#fff}
+.ios .toggle:disabled{opacity:.4}
 #summary{font-weight:700;line-height:1.5}
 #start{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:870px;margin:auto;padding:18px;font-size:1.4rem;background:#3dff6e;color:#000;box-shadow:0 0 0 14px #111}
 #run{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#000;background:var(--bg);overflow:hidden;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px)}
@@ -74,7 +81,7 @@ h2{font-size:1.05rem}
 <section class="card" style="--c:#38c8ff"><h2>Whole workout</h2><div id="f-rounds"></div><div id="f-rest"></div></section>
 </div>
 <div>
-<section class="card" style="--c:#fff"><p id="summary"></p><button class="wide" id="sound"></button><button class="wide" id="half"></button></section>
+<section class="card" style="--c:#fff"><p id="summary"></p><label class="row"><span>Beeps</span><input type="checkbox" class="toggle" id="sound"></label><label class="row"><span>Halfway ding</span><input type="checkbox" class="toggle" id="half"></label></section>
 </div>
 </div>
 <button id="start">START</button>
@@ -87,6 +94,8 @@ h2{font-size:1.05rem}
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+document.documentElement.classList.toggle('ios',isIOS);
 const KEY='gym-intervals-v1';
 const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true,half:true};
 let cfg={...DEF};
@@ -129,17 +138,17 @@ const total=l=>l.reduce((a,p)=>a+p.secs,0);
 function summary(){
   $('switchbox').hidden=cfg.sets<2;
   $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' sets':' set')+' · total time '+fmt(total(build()));
-  $('half').textContent='Halfway ding: '+(cfg.sound&&cfg.half?'on':'off');
+  $('half').checked=cfg.sound&&cfg.half;
   $('half').disabled=!cfg.sound;
-  $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
+  $('sound').checked=cfg.sound;
   const mode=!cfg.sound?'Off':cfg.half?'All':'Beeps';
   $('mlabel').textContent=mode;
   $('mute').setAttribute('aria-label','Sound: '+mode);
   $('waves').style.display=cfg.sound?'':'none';$('cross').style.display=cfg.sound?'none':'';
 }
-$('half').onclick=()=>{cfg.half=!cfg.half;save()};
+$('half').onchange=()=>{cfg.half=$('half').checked;save()};
 function setBeeps(on){cfg.sound=on;save();if(on){freshAudio();beep(880)}}
-$('sound').onclick=()=>setBeeps(!cfg.sound);
+$('sound').onchange=()=>setBeeps($('sound').checked);
 $('mute').onclick=()=>{
   if(!cfg.sound){cfg.half=true;setBeeps(true)}
   else if(cfg.half){cfg.half=false;save()}
