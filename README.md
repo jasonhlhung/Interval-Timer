@@ -11,7 +11,7 @@ https://jasonhlhung.github.io/Interval-Timer/
 - Full-screen colour for each phase
 - Progress bar for the current interval, and total time left
 - "Up next" panel (tap it to skip ahead)
-- Back, pause, skip and stop controls
+- Stop, back, pause and sound on/off controls
 - Beeps for interval changes and the last three seconds
 - Portrait and landscape layouts
 - Settings saved on your device
