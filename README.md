@@ -1,6 +1,6 @@
 # Interval Timer
 
-A workout interval timer that runs in the browser and works offline once added to an iPhone Home Screen.
+A vibe-coded workout interval timer that runs in the browser and works offline once added to an iPhone Home Screen.
 
 ## Features
 
