@@ -2,6 +2,8 @@
 
 A vibe-coded workout interval timer that runs in the browser and works offline once added to an iPhone Home Screen.
 
+https://jasonhlhung.github.io/Interval-Timer/
+
 ## Features
 
 - Adjustable get ready, work, switch and rest times
