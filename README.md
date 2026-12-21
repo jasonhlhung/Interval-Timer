@@ -7,7 +7,8 @@ https://jasonhlhung.github.io/Interval-Timer/
 ## Features
 
 - Adjustable get ready, work, switch and rest times
-- Exercises per round (sets) and number of rounds
+- Number of sets and rounds
+- Different work and switch times for each set, copied from Set 1 by default
 - Full-screen colour for each phase
 - Progress bar for the current interval, and total time left
 - "Up next" panel (tap it to skip ahead)
