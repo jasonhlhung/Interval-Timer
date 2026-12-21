@@ -29,7 +29,8 @@ h2{font-size:1.05rem}
 #summary{font-weight:700;line-height:1.5}
 #start{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:870px;margin:auto;padding:18px;font-size:1.4rem;background:#3dff6e;color:#000;box-shadow:0 0 0 14px #111}
 #run{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#000;background:var(--bg);overflow:hidden;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px)}
-#where{font-size:1.3rem;font-weight:800;min-height:1.6em}
+#mute{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 14px);width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;border-radius:12px}
+#where{font-size:min(1.3rem,4.6vw);font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 50px}
 #phase{font-size:min(13vw,9vh);font-weight:900;text-transform:uppercase;line-height:1;overflow-wrap:anywhere}
 #time{font-size:min(42vw,34vh);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 #ibar{width:100%;height:28px;margin:4px 0 6px;border:4px solid #000;border-radius:16px;overflow:hidden}
@@ -45,8 +46,8 @@ h2{font-size:1.05rem}
 @keyframes f{0%{filter:brightness(1.7)}}
 @media (orientation:landscape) and (max-height:520px){
 #run{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
-#run>:first-child{grid-column:1/-1}
-#where{font-size:1.05rem;min-height:1.4em}
+#head{grid-column:1/-1}
+#where{font-size:1.05rem}
 #left{font-size:.9rem;margin-top:0}
 #phase{font-size:min(6.5vw,12vh)}
 #time{font-size:min(23vw,38vh)}
@@ -75,7 +76,8 @@ h2{font-size:1.05rem}
 <button id="start">START</button>
 </main>
 <div id="run" hidden>
-<div style="width:100%"><div id="where"></div><div id="ibar" role="progressbar" aria-label="This interval"><div id="ifill"></div></div><div id="left"></div></div>
+<button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path id="cross" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+<div id="head" style="width:100%"><div id="where"></div><div id="ibar" role="progressbar" aria-label="This interval"><div id="ifill"></div></div><div id="left"></div></div>
 <div><div id="phase"></div><div id="time"></div></div>
 <div id="bottom"><button id="next"><small>UP NEXT</small><b id="nextname"></b></button>
 <div id="controls"><button id="stop">Stop</button><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button id="pause">Pause</button><button id="skip" aria-label="Skip"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div></div>
@@ -124,8 +126,10 @@ const total=l=>l.reduce((a,p)=>a+p.secs,0);
 function summary(){
   $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' exercises':' exercise')+' · total time '+fmt(total(build()));
   $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
+  $('mute').setAttribute('aria-label','Beeps '+(cfg.sound?'on':'off'));
+  $('waves').style.display=cfg.sound?'':'none';$('cross').style.display=cfg.sound?'none':'';
 }
-$('sound').onclick=()=>{cfg.sound=!cfg.sound;save();if(cfg.sound){freshAudio();beep(880)}};
+$('sound').onclick=$('mute').onclick=()=>{cfg.sound=!cfg.sound;save();if(cfg.sound){freshAudio();beep(880)}};
 const COL={prep:'#ffe600',work:'#3dff6e',switch:'#ff9f1a',rest:'#38c8ff',done:'#ff5fa2'};
 let list=[],ends=[],startAt=0,pausedAt=null,idx=-1,lastSec=null,timer=null,audio=null,lock=null;
 function beep(freq,len=.15,delay=0){
