@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Gym Interval Timer</title>
-<meta name="claude:search" content="A workout interval timer. Set get ready, work, switch and rest times, exercises and rounds, then run a full-screen colour-coded countdown with beeps. Also known as a HIIT or circuit timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +21,6 @@ h1{font-size:1.5rem;margin-bottom:10px}
 @media (min-width:640px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
 .card{background:#1f1f1f;border-radius:18px;padding:12px;margin-bottom:12px;border-left:8px solid var(--c)}
 h2{font-size:1.05rem}
-.hint{color:#aaa;font-size:.85rem;margin:2px 0 4px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
 .step{display:flex;align-items:center}
 .step button{width:46px;height:46px;font-size:1.6rem}
@@ -66,8 +64,8 @@ h2{font-size:1.05rem}
 <div class="cols">
 <div>
 <section class="card" style="--c:#ffe600"><div id="f-prep"></div></section>
-<section class="card" style="--c:#3dff6e"><h2>One exercise</h2><p class="hint">Work, then switch to the next station.</p><div id="f-work"></div><div id="f-switch"></div></section>
-<section class="card" style="--c:#38c8ff"><h2>One round</h2><p class="hint">All your exercises once, then a rest.</p><div id="f-sets"></div></section>
+<section class="card" style="--c:#3dff6e"><h2>One exercise</h2><div id="f-work"></div><div id="f-switch"></div></section>
+<section class="card" style="--c:#38c8ff"><h2>One round</h2><div id="f-sets"></div></section>
 <section class="card" style="--c:#38c8ff"><h2>Whole workout</h2><div id="f-rounds"></div><div id="f-rest"></div></section>
 </div>
 <div>
