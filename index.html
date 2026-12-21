@@ -29,6 +29,7 @@ h2{font-size:1.05rem}
 .step button{width:46px;height:46px;font-size:1.6rem}
 .step input{width:74px;text-align:center;font-size:1.5rem;font-weight:800;background:none;border:0}
 .wide{width:100%;padding:12px;margin-top:6px}
+.wide:disabled{opacity:.4}
 #summary{font-weight:700;line-height:1.5}
 #start{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:870px;margin:auto;padding:18px;font-size:1.4rem;background:#3dff6e;color:#000;box-shadow:0 0 0 14px #111}
 #run{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#000;background:var(--bg);overflow:hidden;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px)}
@@ -73,7 +74,7 @@ h2{font-size:1.05rem}
 <section class="card" style="--c:#38c8ff"><h2>Whole workout</h2><div id="f-rounds"></div><div id="f-rest"></div></section>
 </div>
 <div>
-<section class="card" style="--c:#fff"><p id="summary"></p><button class="wide" id="sound"></button></section>
+<section class="card" style="--c:#fff"><p id="summary"></p><button class="wide" id="sound"></button><button class="wide" id="half"></button></section>
 </div>
 </div>
 <button id="start">START</button>
@@ -82,12 +83,12 @@ h2{font-size:1.05rem}
 <div id="head" style="width:100%"><div id="where"></div><div id="ibar" role="progressbar" aria-label="This interval"><div id="ifill"></div></div><div id="left"></div></div>
 <div><div id="phase"></div><div id="time"></div></div>
 <div id="bottom"><button id="next"><small>UP NEXT</small><b id="nextname"></b></button>
-<div id="controls"><button id="stop">Stop</button><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button id="pause">Pause</button><button id="mute"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path id="cross" d="M16 9l6 6M22 9l-6 6"/></svg></button></div></div>
+<div id="controls"><button id="stop">Stop</button><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button id="pause">Pause</button><button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path id="cross" d="M16 9l6 6M22 9l-6 6"/></svg><small id="mlabel"></small></button></div></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const KEY='gym-intervals-v1';
-const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true};
+const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true,half:true};
 let cfg={...DEF};
 try{cfg={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const FIELDS={prep:['Get ready',0,300,5],work:['Work',5,3600,5],switch:['Switch',0,600,5],sets:['Sets',1,50,1],rounds:['Rounds',1,50,1],rest:['Rest between rounds',0,900,5]};
@@ -128,13 +129,24 @@ const total=l=>l.reduce((a,p)=>a+p.secs,0);
 function summary(){
   $('switchbox').hidden=cfg.sets<2;
   $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' sets':' set')+' · total time '+fmt(total(build()));
+  $('half').textContent='Halfway ding: '+(cfg.sound&&cfg.half?'on':'off');
+  $('half').disabled=!cfg.sound;
   $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
-  $('mute').setAttribute('aria-label','Beeps '+(cfg.sound?'on':'off'));
+  const mode=!cfg.sound?'Off':cfg.half?'All':'Beeps';
+  $('mlabel').textContent=mode;
+  $('mute').setAttribute('aria-label','Sound: '+mode);
   $('waves').style.display=cfg.sound?'':'none';$('cross').style.display=cfg.sound?'none':'';
 }
-$('sound').onclick=$('mute').onclick=()=>{cfg.sound=!cfg.sound;save();if(cfg.sound){freshAudio();beep(880)}};
+$('half').onclick=()=>{cfg.half=!cfg.half;save()};
+function setBeeps(on){cfg.sound=on;save();if(on){freshAudio();beep(880)}}
+$('sound').onclick=()=>setBeeps(!cfg.sound);
+$('mute').onclick=()=>{
+  if(!cfg.sound){cfg.half=true;setBeeps(true)}
+  else if(cfg.half){cfg.half=false;save()}
+  else setBeeps(false);
+};
 const COL={prep:'#ffe600',work:'#3dff6e',switch:'#ff9f1a',rest:'#38c8ff',done:'#ff5fa2'};
-let list=[],ends=[],startAt=0,pausedAt=null,idx=-1,lastSec=null,timer=null,audio=null,lock=null;
+let list=[],ends=[],startAt=0,pausedAt=null,idx=-1,lastSec=null,halfDue=false,timer=null,audio=null,lock=null;
 function beep(freq,len=.15,delay=0){
   if(!cfg.sound||!audio)return;
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
@@ -148,6 +160,15 @@ function paint(c){
 function freshAudio(){
   try{audio?.close().catch(()=>{});audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch(e){audio=null}
 }
+function ding(){
+  if(!cfg.sound||!audio)return;
+  const t=audio.currentTime;
+  [[1568,.6],[3136,.2],[4186,.1]].forEach(([freq,vol])=>{
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+1.2);
+  });
+}
 async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 const elapsed=()=>((pausedAt??Date.now())-startAt)/1000;
 function tick(){
@@ -156,6 +177,7 @@ function tick(){
   const p=list[i],remain=Math.ceil(ends[i]-e);
   if(i!==idx){
     idx=i;lastSec=null;
+    halfDue=p.type==='work'&&p.secs>=10&&e-(ends[i]-p.secs)<p.secs/2;
     paint(COL[p.type]);
     $('run').classList.remove('flash');void $('run').offsetWidth;$('run').classList.add('flash');
     $('phase').textContent=p.name;$('where').textContent=p.where;
@@ -163,6 +185,10 @@ function tick(){
     $('nextname').textContent=m?m.name+' '+(m.secs>90?fmt(m.secs):m.secs+' sec'):'Finished!';
     $('run').style.setProperty('--nbg',COL[m?m.type:'done']);
     if(pausedAt===null)beep(p.type==='work'?1320:660,.5);
+  }
+  if(halfDue&&e>=ends[i]-p.secs/2){
+    halfDue=false;
+    if(cfg.half)ding();
   }
   if(remain!==lastSec){
     if(lastSec!==null&&remain<=3)beep(880);
