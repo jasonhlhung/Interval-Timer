@@ -21,9 +21,7 @@ h1{font-size:1.5rem;margin-bottom:10px}
 @media (min-width:640px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
 .card{background:#1f1f1f;border-radius:18px;padding:12px;margin-bottom:12px;border-left:8px solid var(--c)}
 h2{font-size:1.05rem}
-.nest{background:#2b2b2b;border-left:8px solid var(--c);border-radius:10px;padding:2px 4px 2px 10px;margin-top:4px}
-.set{margin:12px 0 0 10px}
-.set h3{font-size:.95rem}
+.nest{background:#2b2b2b;border-left:8px solid var(--c);border-radius:10px;padding:2px 4px 2px 10px;margin:8px 0 0 10px}
 .nest button{background:#444}
 #f-sets span{font-size:1.3rem;font-weight:800}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
@@ -70,7 +68,8 @@ h2{font-size:1.05rem}
 <div>
 <section class="card" style="--c:#ffe600"><div id="f-prep"></div></section>
 <section class="card" style="--c:#38c8ff"><div id="f-sets"></div>
-<div id="setlist"></div></section>
+<div class="nest" style="--c:#3dff6e"><div id="f-work"></div></div>
+<div class="nest" id="switchbox" style="--c:#ff9f1a"><div id="f-switch"></div></div></section>
 <section class="card" style="--c:#38c8ff"><h2>Whole workout</h2><div id="f-rounds"></div><div id="f-rest"></div></section>
 </div>
 <div>
@@ -88,7 +87,7 @@ h2{font-size:1.05rem}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='gym-intervals-v1';
-const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true,custom:{}};
+const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true};
 let cfg={...DEF};
 try{cfg={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const FIELDS={prep:['Get ready',0,300,5],work:['Work',5,3600,5],switch:['Switch',0,600,5],sets:['Sets',1,50,1],rounds:['Rounds',1,50,1],rest:['Rest between rounds',0,900,5]};
@@ -107,37 +106,10 @@ function stepper(label,get,set,min,max,inc,time){
   const put=v=>{set(clamp(v,min,max,get()));show();save()};
   minus.onclick=()=>put(get()-inc);plus.onclick=()=>put(get()+inc);
   input.onchange=()=>put(input.value.trim()===''?NaN:time?parse(input.value):Number(input.value));
-  row.show=show;show();return row;
+  show();return row;
 }
-const timing=(i,k)=>cfg.custom[i]?.[k]??cfg[k];
-function setTiming(i,k,v){
-  if(i===0){
-    if(v===cfg[k])return;
-    cfg[k]=v;for(const c of Object.values(cfg.custom))delete c[k];
-  }else if(v===cfg[k])delete cfg.custom[i]?.[k];
-  else(cfg.custom[i]??={})[k]=v;
-}
-function drawSets(){
-  for(const i of Object.keys(cfg.custom))if(i>=cfg.sets)delete cfg.custom[i];
-  $('setlist').textContent='';
-  for(let i=0;i<cfg.sets;i++){
-    const box=document.createElement('div');box.className='set';
-    box.innerHTML='<h3></h3><div class="nest" style="--c:#3dff6e"></div><div class="nest" style="--c:#ff9f1a"></div>';
-    box.firstChild.textContent='Set '+(i+1);
-    ['work','switch'].forEach((k,n)=>{
-      const [label,min,max,inc]=FIELDS[k];
-      const row=stepper(label,()=>timing(i,k),v=>setTiming(i,k,v),min,max,inc,true);
-      row.querySelector('input').setAttribute('aria-label','Set '+(i+1)+' '+label.toLowerCase());
-      box.children[n+1].append(row);
-    });
-    box.lastChild.hidden=i===cfg.sets-1;
-    $('setlist').append(box);
-  }
-}
-for(const k of ['prep','sets','rounds','rest']){
-  const [label,min,max,inc]=FIELDS[k];
-  $('f-'+k).append(stepper(label,()=>cfg[k],v=>{cfg[k]=v;if(k==='sets')drawSets()},min,max,inc,isTime(k)));
-}
+for(const [k,[label,min,max,inc]] of Object.entries(FIELDS))
+  $('f-'+k).append(stepper(label,()=>cfg[k],v=>cfg[k]=v,min,max,inc,isTime(k)));
 function build(){
   const list=[];
   const push=(type,name,secs,where)=>{if(secs>0)list.push({type,name,secs,where})};
@@ -145,8 +117,8 @@ function build(){
   for(let r=1;r<=cfg.rounds;r++){
     const R='Round '+r+' of '+cfg.rounds;
     for(let s=1;s<=cfg.sets;s++){
-      push('work','Work',timing(s-1,'work'),R+' · Set '+s+' of '+cfg.sets);
-      if(s<cfg.sets)push('switch','Switch',timing(s-1,'switch'),R);
+      push('work','Work',cfg.work,R+' · Set '+s+' of '+cfg.sets);
+      if(s<cfg.sets)push('switch','Switch',cfg.switch,R);
     }
     if(r<cfg.rounds)push('rest','Rest',cfg.rest,R+' done');
   }
@@ -154,7 +126,7 @@ function build(){
 }
 const total=l=>l.reduce((a,p)=>a+p.secs,0);
 function summary(){
-  document.querySelectorAll('.row').forEach(r=>r.show());
+  $('switchbox').hidden=cfg.sets<2;
   $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' sets':' set')+' · total time '+fmt(total(build()));
   $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
   $('mute').setAttribute('aria-label','Beeps '+(cfg.sound?'on':'off'));
@@ -236,7 +208,7 @@ $('stop').onclick=()=>{
   $('run').hidden=true;$('setup').hidden=false;paint('');
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('run').hidden){awake();audio?.resume()}});
-drawSets();summary();
+delete cfg.custom;summary();
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
