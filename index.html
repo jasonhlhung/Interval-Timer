@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Gym Interval Timer</title>
+<meta name="claude:search" content="A workout interval timer. Set get ready, work, switch and rest times, exercises and rounds, then run a full-screen colour-coded countdown with beeps. Also known as a HIIT or circuit timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Intervals">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,system-ui,sans-serif;background:#111;color:#fff;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;border-radius:14px;background:#333;cursor:pointer;font-weight:700}
+[hidden]{display:none!important}
+#setup{max-width:900px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 100px) calc(env(safe-area-inset-left) + 14px)}
+h1{font-size:1.5rem;margin-bottom:10px}
+.cols{display:grid;gap:12px}
+@media (min-width:640px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+.card{background:#1f1f1f;border-radius:18px;padding:12px;margin-bottom:12px;border-left:8px solid var(--c)}
+h2{font-size:1.05rem}
+.hint{color:#aaa;font-size:.85rem;margin:2px 0 4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+.step{display:flex;align-items:center}
+.step button{width:46px;height:46px;font-size:1.6rem}
+.step input{width:74px;text-align:center;font-size:1.5rem;font-weight:800;background:none;border:0}
+.wide{width:100%;padding:12px;margin-top:6px}
+#summary{font-weight:700;line-height:1.5}
+#start{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:870px;margin:auto;padding:18px;font-size:1.4rem;background:#3dff6e;color:#000;box-shadow:0 0 0 14px #111}
+#run{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#000;background:var(--bg);overflow:hidden;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px)}
+#where{font-size:1.3rem;font-weight:800;min-height:1.6em}
+#phase{font-size:min(13vw,9vh);font-weight:900;text-transform:uppercase;line-height:1;overflow-wrap:anywhere}
+#time{font-size:min(42vw,34vh);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#ibar{width:100%;height:28px;margin:4px 0 6px;border:4px solid #000;border-radius:16px;overflow:hidden}
+#ifill{height:100%;width:0;background:#000}
+#bottom{width:100%;max-width:560px}
+#next{display:block;width:100%;background:var(--nbg);border:4px solid #000;border-radius:16px;padding:6px 10px;margin-bottom:10px;overflow-wrap:anywhere}
+#next small{display:block;font-size:.8rem;font-weight:800}
+#next b{font-size:1.7rem;font-weight:900}
+#left{font-weight:700;margin-top:4px}
+#controls{display:flex;gap:10px;width:100%}
+#controls button{flex:1;min-height:64px;background:#000;color:#fff;font-size:1.05rem}
+#run.flash{animation:f .4s}
+@keyframes f{0%{filter:brightness(1.7)}}
+@media (orientation:landscape) and (max-height:520px){
+#run{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+#run>:first-child{grid-column:1/-1}
+#where{font-size:1.05rem;min-height:1.4em}
+#left{font-size:.9rem;margin-top:0}
+#phase{font-size:min(6.5vw,12vh)}
+#time{font-size:min(23vw,38vh)}
+#ibar{height:20px;margin:2px 0 4px;border-width:3px}
+#next{margin-bottom:8px}
+#next b{font-size:1.3rem}
+#controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#controls button{min-height:min(56px,14vh)}
+}
+</style>
+</head>
+<body>
+<main id="setup">
+<h1>Interval Timer</h1>
+<div class="cols">
+<div>
+<section class="card" style="--c:#ffe600"><div id="f-prep"></div></section>
+<section class="card" style="--c:#3dff6e"><h2>One exercise</h2><p class="hint">Work, then switch to the next station.</p><div id="f-work"></div><div id="f-switch"></div></section>
+<section class="card" style="--c:#38c8ff"><h2>One round</h2><p class="hint">All your exercises once, then a rest.</p><div id="f-sets"></div></section>
+<section class="card" style="--c:#38c8ff"><h2>Whole workout</h2><div id="f-rounds"></div><div id="f-rest"></div></section>
+</div>
+<div>
+<section class="card" style="--c:#fff"><p id="summary"></p><button class="wide" id="sound"></button></section>
+</div>
+</div>
+<button id="start">START</button>
+</main>
+<div id="run" hidden>
+<div style="width:100%"><div id="where"></div><div id="ibar" role="progressbar" aria-label="This interval"><div id="ifill"></div></div><div id="left"></div></div>
+<div><div id="phase"></div><div id="time"></div></div>
+<div id="bottom"><button id="next"><small>UP NEXT</small><b id="nextname"></b></button>
+<div id="controls"><button id="stop">Stop</button><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button id="pause">Pause</button><button id="skip" aria-label="Skip"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='gym-intervals-v1';
+const DEF={prep:10,work:45,switch:15,sets:6,rounds:3,rest:60,sound:true};
+let cfg={...DEF};
+try{cfg={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const FIELDS={prep:['Get ready',0,300,5],work:['Work',5,3600,5],switch:['Switch',0,600,5],sets:['Exercises per round (sets)',1,50,1],rounds:['Rounds',1,50,1],rest:['Rest between rounds',0,900,5]};
+const isTime=k=>k!=='sets'&&k!=='rounds';
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const parse=t=>{const p=String(t).split(':').map(Number);return p.length>1?p[0]*60+p[1]:p[0]};
+const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}summary()}
+function stepper(label,get,set,min,max,inc,time){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<span></span><div class="step"><button>−</button><input><button>+</button></div>';
+  row.firstChild.textContent=label;
+  const [minus,input,plus]=row.lastChild.children;
+  input.inputMode=time?'text':'numeric';input.setAttribute('aria-label',label);
+  const show=()=>input.value=time?fmt(get()):get();
+  const put=v=>{set(clamp(v,min,max,get()));show();save()};
+  minus.onclick=()=>put(get()-inc);plus.onclick=()=>put(get()+inc);
+  input.onchange=()=>put(input.value.trim()===''?NaN:time?parse(input.value):Number(input.value));
+  show();return row;
+}
+for(const [k,[label,min,max,inc]] of Object.entries(FIELDS))
+  $('f-'+k).append(stepper(label,()=>cfg[k],v=>cfg[k]=v,min,max,inc,isTime(k)));
+function build(){
+  const list=[];
+  const push=(type,name,secs,where)=>{if(secs>0)list.push({type,name,secs,where})};
+  push('prep','Get ready',cfg.prep,'');
+  for(let r=1;r<=cfg.rounds;r++){
+    const R='Round '+r+' of '+cfg.rounds;
+    for(let s=1;s<=cfg.sets;s++){
+      push('work','Work',cfg.work,R+' · Exercise '+s+' of '+cfg.sets);
+      if(s<cfg.sets)push('switch','Switch',cfg.switch,R);
+    }
+    if(r<cfg.rounds)push('rest','Rest',cfg.rest,R+' done');
+  }
+  return list;
+}
+const total=l=>l.reduce((a,p)=>a+p.secs,0);
+function summary(){
+  $('summary').textContent=cfg.rounds+(cfg.rounds>1?' rounds':' round')+' of '+cfg.sets+(cfg.sets>1?' exercises':' exercise')+' · total time '+fmt(total(build()));
+  $('sound').textContent='Beeps: '+(cfg.sound?'on':'off');
+}
+$('sound').onclick=()=>{cfg.sound=!cfg.sound;save()};
+const COL={prep:'#ffe600',work:'#3dff6e',switch:'#ff9f1a',rest:'#38c8ff',done:'#ff5fa2'};
+let list=[],ends=[],startAt=0,pausedAt=null,idx=-1,lastSec=null,timer=null,audio=null,lock=null;
+function beep(freq,len=.15,delay=0){
+  if(!cfg.sound||!audio)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
+  o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len);
+}
+async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+const elapsed=()=>((pausedAt??Date.now())-startAt)/1000;
+function tick(){
+  const e=elapsed(),i=ends.findIndex(x=>e<x);
+  if(i<0)return finish();
+  const p=list[i],remain=Math.ceil(ends[i]-e);
+  if(i!==idx){
+    idx=i;lastSec=null;
+    $('run').style.setProperty('--bg',COL[p.type]);
+    $('run').classList.remove('flash');void $('run').offsetWidth;$('run').classList.add('flash');
+    $('phase').textContent=p.name;$('where').textContent=p.where;
+    const m=list[i+1];
+    $('nextname').textContent=m?m.name+' '+(m.secs>90?fmt(m.secs):m.secs+' sec'):'Finished!';
+    $('run').style.setProperty('--nbg',COL[m?m.type:'done']);
+    if(pausedAt===null)beep(p.type==='work'?1320:660,.5);
+  }
+  if(remain!==lastSec){
+    if(lastSec!==null&&remain<=3)beep(880);
+    lastSec=remain;
+  }
+  $('time').textContent=p.secs>90?fmt(remain):remain;
+  $('ifill').style.width=Math.min(100,(e-(ends[i]-p.secs))/p.secs*100)+'%';
+  const togo=Math.ceil(ends[ends.length-1]-e);
+  $('left').textContent=(ends[ends.length-1]>90?fmt(togo):togo+' sec')+' left';
+}
+function finish(){
+  clearInterval(timer);idx=-1;
+  $('run').style.setProperty('--bg',COL.done);
+  $('phase').textContent='Done!';$('time').textContent='✓';$('where').textContent='Nice work';
+  $('next').hidden=$('ibar').hidden=true;$('left').textContent='';
+  $('pause').hidden=$('skip').hidden=$('back').hidden=true;$('stop').textContent='Finish';
+  [0,.2,.4].forEach((d,i)=>beep(880+i*220,.3,d));
+  lock?.release().catch(()=>{});
+}
+$('start').onclick=()=>{
+  document.activeElement?.blur();
+  list=build();let t=0;ends=list.map(p=>t+=p.secs);
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  $('setup').hidden=true;$('run').hidden=false;
+  $('pause').hidden=$('skip').hidden=$('back').hidden=$('next').hidden=$('ibar').hidden=false;$('stop').textContent='Stop';$('pause').textContent='Pause';
+  startAt=Date.now();pausedAt=null;idx=-1;awake();tick();timer=setInterval(tick,100);
+};
+$('pause').onclick=()=>{
+  if(pausedAt===null){pausedAt=Date.now();$('pause').textContent='Resume'}
+  else{startAt+=Date.now()-pausedAt;pausedAt=null;$('pause').textContent='Pause';audio?.resume();awake()}
+};
+function jump(i){
+  const to=i<=0?0:ends[i-1];
+  startAt=(pausedAt??Date.now())-to*1000;idx=-1;tick();
+}
+$('skip').onclick=$('next').onclick=()=>jump(idx+1);
+$('back').onclick=()=>jump(elapsed()-(idx?ends[idx-1]:0)>2?idx:idx-1);
+let armed=0;
+$('stop').onclick=()=>{
+  if($('stop').textContent==='Stop'){$('stop').textContent='Tap again';armed=setTimeout(()=>$('stop').textContent='Stop',2500);return}
+  clearTimeout(armed);clearInterval(timer);lock?.release().catch(()=>{});
+  $('run').hidden=true;$('setup').hidden=false;
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('run').hidden){awake();audio?.resume()}});
+summary();
+if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
