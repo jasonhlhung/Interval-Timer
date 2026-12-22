@@ -244,7 +244,7 @@ $('stop').onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('run').hidden){awake();audio?.resume()}});
 delete cfg.custom;summary();
-if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
